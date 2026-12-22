@@ -1141,6 +1141,45 @@ a,button,summary,label{touch-action:manipulation}
   </div></div>
 </nav>
 
+<script>
+  // Catálogo rápido: rola devagar e sem parar. Para com o mouse em cima; no celular dá para puxar com o dedo.
+  (function(){
+    const VELOCIDADE = 28; // pixels por segundo (menor = mais lento)
+    const janela = document.getElementById('mini-janela'), fila = janela.querySelector('ul');
+    const itens = Array.from(fila.children);
+    itens.forEach(li => { const c = li.cloneNode(true); c.setAttribute('aria-hidden','true'); c.querySelector('a').tabIndex = -1; fila.appendChild(c); });
+    janela.classList.add('rolando');
+    let x = 0, antes = 0, volta = 0, mouse = false, foco = false, puxa = null, andou = 0, visivel = true;
+    const medir = () => { volta = fila.children[itens.length].offsetLeft - fila.children[0].offsetLeft; };
+    medir(); addEventListener('resize', medir);
+    const pintar = () => { if (volta) x = ((x % volta) + volta) % volta; fila.style.transform = 'translate3d(' + -x + 'px,0,0)'; };
+    function quadro(t){
+      const dt = Math.min(t - antes, 60); antes = t;
+      if (visivel && !mouse && !foco && !puxa){ x += VELOCIDADE * dt / 1000; pintar(); }
+      requestAnimationFrame(quadro);
+    }
+    requestAnimationFrame(quadro);
+    if ('IntersectionObserver' in window) new IntersectionObserver(e => { visivel = e[e.length - 1].isIntersecting; }).observe(janela);
+    janela.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') mouse = true; });
+    janela.addEventListener('pointerleave', () => { mouse = false; });
+    janela.addEventListener('dragstart', e => e.preventDefault());
+    janela.addEventListener('pointerdown', e => { if (e.button) return; puxa = {px: e.clientX, x: x}; andou = 0; });
+    addEventListener('pointermove', e => {
+      if (!puxa) return;
+      const d = e.clientX - puxa.px; andou = Math.max(andou, Math.abs(d));
+      if (andou > 6){ janela.classList.add('puxando'); x = puxa.x - d; pintar(); }
+    });
+    const soltar = () => { puxa = null; janela.classList.remove('puxando'); };
+    addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+    janela.addEventListener('click', e => { if (andou > 6) e.preventDefault(); }, true);
+    janela.addEventListener('focusin', e => {
+      if (!e.target.matches(':focus-visible')) return;
+      foco = true; janela.scrollLeft = 0; x = Math.max(0, e.target.parentNode.offsetLeft - fila.children[0].offsetLeft - 40); pintar();
+    });
+    janela.addEventListener('focusout', () => { foco = false; });
+  })();
+</script>
+
 <!-- Marcas representadas -->
 <div class="marcas">
   <div class="container">
@@ -1697,44 +1736,6 @@ a,button,summary,label{touch-action:manipulation}
   let lbX = null;
   lb.addEventListener('touchstart', e => { lbX = e.touches[0].clientX; }, {passive: true});
   lb.addEventListener('touchend', e => { if (lbX === null) return; const dx = e.changedTouches[0].clientX - lbX; if (Math.abs(dx) > 40) lbMostrar(lbAtual + (dx < 0 ? 1 : -1)); lbX = null; });
-
-  // Catálogo rápido: rola devagar e sem parar. Para com o mouse em cima; no celular dá para puxar com o dedo.
-  (function(){
-    const VELOCIDADE = 28; // pixels por segundo (menor = mais lento)
-    const janela = document.getElementById('mini-janela'), fila = janela.querySelector('ul');
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    const itens = Array.from(fila.children);
-    itens.forEach(li => { const c = li.cloneNode(true); c.setAttribute('aria-hidden','true'); c.querySelector('a').tabIndex = -1; fila.appendChild(c); });
-    janela.classList.add('rolando');
-    let x = 0, antes = 0, volta = 0, mouse = false, foco = false, puxa = null, andou = 0, visivel = true;
-    const medir = () => { volta = fila.children[itens.length].offsetLeft - fila.children[0].offsetLeft; };
-    medir(); addEventListener('resize', medir);
-    const pintar = () => { if (volta) x = ((x % volta) + volta) % volta; fila.style.transform = 'translate3d(' + -x + 'px,0,0)'; };
-    function quadro(t){
-      const dt = Math.min(t - antes, 60); antes = t;
-      if (visivel && !mouse && !foco && !puxa){ x += VELOCIDADE * dt / 1000; pintar(); }
-      requestAnimationFrame(quadro);
-    }
-    requestAnimationFrame(quadro);
-    if ('IntersectionObserver' in window) new IntersectionObserver(e => { visivel = e[0].isIntersecting; }).observe(janela);
-    janela.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') mouse = true; });
-    janela.addEventListener('pointerleave', () => { mouse = false; });
-    janela.addEventListener('dragstart', e => e.preventDefault());
-    janela.addEventListener('pointerdown', e => { if (e.button) return; puxa = {px: e.clientX, x: x}; andou = 0; });
-    addEventListener('pointermove', e => {
-      if (!puxa) return;
-      const d = e.clientX - puxa.px; andou = Math.max(andou, Math.abs(d));
-      if (andou > 6){ janela.classList.add('puxando'); x = puxa.x - d; pintar(); }
-    });
-    const soltar = () => { puxa = null; janela.classList.remove('puxando'); };
-    addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
-    janela.addEventListener('click', e => { if (andou > 6) e.preventDefault(); }, true);
-    janela.addEventListener('focusin', e => {
-      if (!e.target.matches(':focus-visible')) return;
-      foco = true; janela.scrollLeft = 0; x = Math.max(0, e.target.parentNode.offsetLeft - fila.children[0].offsetLeft - 40); pintar();
-    });
-    janela.addEventListener('focusout', () => { foco = false; });
-  })();
 
   document.getElementById('ano').textContent = new Date().getFullYear();
 </script>
